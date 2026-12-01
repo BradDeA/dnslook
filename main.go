@@ -1,10 +1,14 @@
 package main
 
 import (
+	"encoding/json"
 	"flag"
 	"fmt"
 	"net"
+	"net/http"
+	"os"
 	"strings"
+	"time"
 )
 
 type DomainProfile struct {
@@ -29,16 +33,18 @@ func main() {
 	aFlag := flag.Bool("a", false, "lookup A records")
 	aaaaFlag := flag.Bool("aaaa", false, "lookup AAAA records")
 	mxFlag := flag.Bool("mx", false, "lookup MX records")
-	txtFlag := flag.Bool("txt", false, "lookup A records")
-	nsFlag := flag.Bool("ns", false, "lookup A records")
-	cnameFlag := flag.Bool("cname", false, "lookup A records")
+	txtFlag := flag.Bool("txt", false, "lookup TXT records")
+	nsFlag := flag.Bool("ns", false, "lookup NS records")
+	cnameFlag := flag.Bool("cname", false, "lookup CNAME records")
+	watchFlag := flag.Bool("watch", false, "start uptime monitor")
+	jsonFlag := flag.Bool("json", false, "Ouptut records in JSON")
 
 	flag.Parse()
 	if flag.NArg() < 1 {
 		fmt.Println("No Domain Provided")
+		os.Exit(1)
 	}
 	domain := flag.Arg(0)
-	dp, _ := BuildProfile(domain)
 
 	opts := PrintOptions{
 		aFlag:     *aFlag,
@@ -49,11 +55,30 @@ func main() {
 		cnameFlag: *cnameFlag,
 	}
 
-	PrintProfile(dp, domain, opts)
+	if *watchFlag == true {
+		ticker := time.NewTicker(10 * time.Second)
+		defer ticker.Stop()
+		CheckUptime(domain)
+		for range ticker.C {
+			CheckUptime(domain)
+		}
+	} else if *jsonFlag == true {
+		dp, _ := BuildProfile(domain)
+		data, err := json.MarshalIndent(dp, "", " ")
+		if err != nil {
+			fmt.Println("Error:", err)
+			return
+		}
+		fmt.Println(string(data))
+	} else {
+		dp, _ := BuildProfile(domain)
+		PrintProfile(dp, domain, opts)
+	}
 }
 
 func BuildProfile(domain string) (profile DomainProfile, err error) {
 	d := strings.ToLower(domain)
+
 	profile.A, profile.AAAA, _ = DomainARecords(d)
 	profile.MX, _ = net.LookupMX(d)
 	profile.TXT, _ = net.LookupTXT(d)
@@ -129,4 +154,19 @@ func ToString[T any](items []T, format func(T) string) []string {
 		out = append(out, format(item))
 	}
 	return out
+}
+
+func CheckUptime(domain string) {
+	client := &http.Client{Timeout: 5 * time.Second}
+	start := time.Now()
+	resp, err := client.Get("https://" + domain)
+	if err != nil {
+		fmt.Println("DOWN:", err)
+		return
+	}
+	defer resp.Body.Close()
+
+	elapsed := time.Since(start)
+	fmt.Println("Status Code:", resp.StatusCode)
+	fmt.Println("Response Time:", elapsed.Seconds())
 }
