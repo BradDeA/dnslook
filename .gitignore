@@ -1,6 +1,7 @@
 
-dnslookup
+/dnslook
 *.exe
 *.test
 *.out
+*.env
 .DS_Store
