@@ -157,16 +157,34 @@ func ToString[T any](items []T, format func(T) string) []string {
 }
 
 func CheckUptime(domain string) {
-	client := &http.Client{Timeout: 5 * time.Second}
-	start := time.Now()
-	resp, err := client.Get("https://" + domain)
+	status, duration, err := checkURL("https://" + domain)
 	if err != nil {
 		fmt.Println("DOWN:", err)
 		return
 	}
+	if isDown(status) {
+		fmt.Println("DOWN:", status)
+		return
+	}
+
+	fmt.Println("UP:", status, duration)
+}
+
+func checkURL(url string) (int, time.Duration, error) {
+	client := &http.Client{Timeout: 5 * time.Second}
+	start := time.Now()
+
+	resp, err := client.Get(url)
+	if err != nil {
+		return 0, 0, err
+	}
 	defer resp.Body.Close()
 
 	elapsed := time.Since(start)
-	fmt.Println("Status Code:", resp.StatusCode)
-	fmt.Println("Response Time:", elapsed.Seconds())
+
+	return resp.StatusCode, elapsed, nil
+}
+
+func isDown(status int) bool {
+	return status >= 500
 }
