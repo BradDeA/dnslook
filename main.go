@@ -167,7 +167,7 @@ func CheckUptime(domain string) {
 		return
 	}
 
-	fmt.Println("UP:", status, duration.Seconds())
+	fmt.Println("UP:", status, duration)
 }
 
 func checkURL(url string) (int, time.Duration, error) {
