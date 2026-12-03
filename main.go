@@ -63,16 +63,16 @@ func main() {
 			CheckUptime(domain)
 		}
 	} else if *jsonFlag == true {
-		dp, _ := BuildProfile(domain)
-		data, err := json.MarshalIndent(dp, "", " ")
+		bp, _ := BuildProfile(domain)
+		data, err := json.MarshalIndent(bp, "", " ")
 		if err != nil {
 			fmt.Println("Error:", err)
 			return
 		}
 		fmt.Println(string(data))
 	} else {
-		dp, _ := BuildProfile(domain)
-		PrintProfile(dp, domain, opts)
+		bp, _ := BuildProfile(domain)
+		PrintProfile(bp, domain, opts)
 	}
 }
 
@@ -84,6 +84,10 @@ func BuildProfile(domain string) (profile DomainProfile, err error) {
 	profile.TXT, _ = net.LookupTXT(d)
 	profile.NS, _ = net.LookupNS(d)
 	profile.CNAME, _ = net.LookupCNAME(d)
+	profile.CNAME = strings.TrimSuffix(profile.CNAME, ".")
+	if profile.CNAME == d {
+		profile.CNAME = ""
+	}
 	return profile, nil
 }
 
@@ -131,8 +135,7 @@ func PrintProfile(profile DomainProfile, domain string, opts PrintOptions) {
 		PrintLine("NS Records:", nsStrings)
 	}
 	if all || opts.cnameFlag {
-		cname := strings.TrimSuffix(profile.CNAME, ".")
-		if cname == domain {
+		if profile.CNAME == "" {
 			fmt.Println("CNAME Record: None Found")
 		} else {
 			fmt.Println("CNAME Record:", profile.CNAME)
