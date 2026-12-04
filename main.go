@@ -37,7 +37,7 @@ func main() {
 	nsFlag := flag.Bool("ns", false, "lookup NS records")
 	cnameFlag := flag.Bool("cname", false, "lookup CNAME records")
 	watchFlag := flag.Bool("watch", false, "start uptime monitor")
-	jsonFlag := flag.Bool("json", false, "Ouptut records in JSON")
+	jsonFlag := flag.Bool("json", false, "ouptut records in JSON")
 
 	flag.Parse()
 	if flag.NArg() < 1 {
