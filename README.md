@@ -11,7 +11,7 @@
 
 ## Installation Guide
 
-go version 1.27 or later is required to run this program
+go version 1.21 or later is required to run this program
 
 If you just want to try it out locally:
 
